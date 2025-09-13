@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuickShare Clip</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>QuickShare Clip</h1>
+    <p class="tagline">Scan a QR code or generate one from text — all in your browser.</p>
+  </header>
+
+  <main class="grid">
+    <section class="col scan" aria-labelledby="scan-heading">
+      <h2 id="scan-heading">Scan QR</h2>
+      <div class="controls">
+        <button id="openCameraBtn" type="button">Open Camera</button>
+        <span id="scanStatus" class="status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="video-wrap">
+        <video id="video" playsinline autoplay></video>
+      </div>
+      <div class="result">
+        <label for="scanResult">Decoded text</label>
+        <textarea id="scanResult" readonly rows="5" placeholder="Point the camera at a QR code..."></textarea>
+      </div>
+    </section>
+
+    <section class="col generate" aria-labelledby="gen-heading">
+      <h2 id="gen-heading">Generate QR</h2>
+      <label for="qrInput" class="visually-hidden">Text to encode</label>
+      <textarea id="qrInput" rows="8" placeholder="Type or paste text here to generate a QR code..."></textarea>
+      <div class="qr-output" id="qrcode" aria-label="Generated QR code"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <small>
+      QR generation powered by <a href="https://github.com/davidshimjs/qrcodejs" target="_blank" rel="noreferrer noopener">qrcodejs</a>.
+      • Author/Imprint: <a href="https://pascal.heidmann.io" target="_blank" rel="noreferrer noopener">pascal.heidmann.io</a>
+    </small>
+  </footer>
+
+  <script src="vendor/qrcode.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

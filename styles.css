@@ -1,0 +1,75 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  color: #222;
+  background: #f7f7f9;
+}
+
+.app-header, .app-footer {
+  padding: 1rem;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+}
+.app-footer { border-top: 1px solid #e5e7eb; border-bottom: none; }
+.app-header h1 { margin: 0 0 0.25rem; font-size: 1.5rem; }
+.tagline { margin: 0; color: #555; }
+
+.grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+  padding: 1rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+@media (min-width: 900px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+}
+
+.col {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.controls { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+.status { color: #555; font-size: 0.9rem; }
+
+button {
+  appearance: none;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #111827;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+button:hover { background: #f3f4f6; }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.video-wrap { background: #0b0b0b; border-radius: 6px; overflow: hidden; min-height: 200px; display: grid; place-items: center; }
+video { width: 100%; height: auto; }
+
+.result { margin-top: 0.5rem; }
+label { display: block; font-size: 0.9rem; margin: 0.25rem 0; color: #374151; }
+textarea {
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  padding: 0.5rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.qr-output { margin-top: 0.75rem; display: grid; place-items: center; min-height: 270px; }
+
+.visually-hidden {
+  position: absolute !important;
+  height: 1px; width: 1px; overflow: hidden;
+  clip: rect(1px, 1px, 1px, 1px);
+  white-space: nowrap; /* added line */
+}

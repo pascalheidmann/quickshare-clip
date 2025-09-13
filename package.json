@@ -1,0 +1,19 @@
+{
+  "name": "quickshare-clip",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Vanilla JS QR scanner/generator app. Uses qrcodejs via npm (no vendored code).",
+  "license": "MIT",
+  "author": "Pascal Heidmann",
+  "packageManager": "npm@latest",
+  "engines": {
+    "node": ">=18",
+    "npm": ">=10"
+  },
+  "scripts": {
+    "postinstall": "node -e \"const fs=require('fs'),p=require('path'),r=(s)=>fs.existsSync(s);const root=p.dirname(require.resolve('qrcodejs/package.json'));const c=['qrcode.min.js','qrcode.js','dist/qrcode.min.js','build/qrcode.min.js'];let src=null;for (const rel of c){const s=p.join(root,rel); if (r(s)){src=s;break;}} if(!src){console.error('qrcodejs build not found');process.exit(1);} const destDir='vendor'; if(!r(destDir)) fs.mkdirSync(destDir,{recursive:true}); fs.copyFileSync(src,p.join(destDir,'qrcode.min.js')); console.log('Copied',src,'->',p.join(destDir,'qrcode.min.js'));\""
+  },
+  "dependencies": {
+    "qrcodejs": "^1.0.0"
+  }
+}
