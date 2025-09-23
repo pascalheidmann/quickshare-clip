@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickShare Clip</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #22d3ee;
+      --danger: #ef4444;
+    }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+    header, footer {
+      padding: 16px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid #1f2937;
+    }
+    footer { border-top: 1px solid #1f2937; border-bottom: none; }
+    main { padding: 16px; flex: 1; display: grid; place-items: start center; }
+
+    .mode-switcher { display: flex; gap: 8px; margin-top: 8px; }
+    .mode-switcher button {
+      background: #1f2937;
+      color: var(--text);
+      border: 1px solid #374151;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .mode-switcher button.active { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in sRGB, var(--accent) 30%, transparent); }
+
+    .mode-section { width: min(900px, 100%); display: grid; gap: 12px; }
+    .hidden { display: none; }
+
+    .video-wrapper { position: relative; width: 100%; max-height: 70vh; background: #0b1220; border: 1px solid #1f2937; border-radius: 12px; overflow: hidden; }
+    video, canvas#overlay { width: 100%; height: auto; display: block; }
+    canvas#overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .controls button, .controls select {
+      background: #111827;
+      color: var(--text);
+      border: 1px solid #374151;
+      padding: 8px 12px;
+      border-radius: 8px;
+    }
+    .controls button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .results li { background: #0b1220; border: 1px solid #1f2937; padding: 8px; border-radius: 8px; }
+    #scan-status { color: var(--muted); }
+
+    label { font-weight: 600; }
+    textarea#qr-text { width: 100%; resize: vertical; background: #0b1220; color: var(--text); border: 1px solid #1f2937; border-radius: 8px; padding: 8px; }
+    .qrcode { display: grid; place-items: center; min-height: 220px; border: 1px dashed #374151; border-radius: 12px; padding: 12px; background: white; }
+
+    /* Desktop layout: show both panes side by side and hide the mode switcher */
+    @media (min-width: 900px) {
+      .mode-switcher { display: none; }
+      main {
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+        gap: 16px;
+        place-items: unset;
+      }
+      .mode-section { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>QuickShare Clip</h1>
+    <nav class="mode-switcher">
+      <button id="mode-scan" class="active" aria-pressed="true">Scan Barcodes</button>
+      <button id="mode-generate" aria-pressed="false">Generate QR</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="scanner-section" class="mode-section">
+      <div class="video-wrapper">
+        <video id="video" autoplay playsinline></video>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+      </div>
+      <div class="controls">
+        <button id="start-scan">Start Camera</button>
+        <button id="stop-scan" disabled>Stop Camera</button>
+        <select id="camera-select" title="Select camera"></select>
+      </div>
+      <div id="scan-status" role="status" aria-live="polite"></div>
+      <ul id="results" class="results" aria-label="Detected codes"></ul>
+    </section>
+
+    <section id="generator-section" class="mode-section hidden">
+      <label for="qr-text">Text to encode</label>
+      <textarea id="qr-text" rows="6" placeholder="Paste or type text here..."></textarea>
+      <div class="controls">
+        <button id="make-qr">Generate QR</button>
+        <button id="clear-qr">Clear</button>
+      </div>
+      <div id="qrcode" class="qrcode" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Webcam scanning powered by barcode-detector. QR generation by qrcodejs.</p>
+  </footer>
+
+  <!-- The entry is handled by Rsbuild bundling src/index.ts -->
+</body>
+</html>
