@@ -9,23 +9,39 @@ const generatorSection = qs<HTMLElement>('#generator-section');
 
 const video = qs<HTMLVideoElement>('#video');
 const overlay = qs<HTMLCanvasElement>('#overlay');
-const startBtn = qs<HTMLButtonElement>('#start-scan');
-const stopBtn = qs<HTMLButtonElement>('#stop-scan');
+const toggleCameraBtn = qs<HTMLButtonElement>('#toggle-camera');
+let isCameraActive = false;
 const deviceSelect = qs<HTMLSelectElement>('#camera-select');
 const statusEl = qs<HTMLDivElement>('#scan-status');
-const resultsEl = qs<HTMLUListElement>('#results');
+const historyEl = qs<HTMLUListElement>('#history');
+const qrDetailsDialog = qs<HTMLDialogElement>('#qr-details-dialog');
+const qrDetailsText = qs<HTMLParagraphElement>('#qr-details-text');
+const qrDetailsCopyBtn = qs<HTMLButtonElement>('#qr-details-copy');
 
 const qrText = qs<HTMLTextAreaElement>('#qr-text');
 const makeQrBtn = qs<HTMLButtonElement>('#make-qr');
 const clearQrBtn = qs<HTMLButtonElement>('#clear-qr');
 const qrcodeContainer = qs<HTMLDivElement>('#qrcode');
+const charCounter = qs<HTMLSpanElement>('#char-counter');
+const generatorHistoryEl = qs<HTMLUListElement>('#generator-history');
+const generatorQrDetailsDialog = qs<HTMLDialogElement>('#generator-qr-details-dialog');
+const generatorQrDetailsText = qs<HTMLParagraphElement>('#generator-qr-details-text');
+const generatorQrDetailsCopyBtn = qs<HTMLButtonElement>('#generator-qr-details-copy');
+const qrcodeImageDialog = qs<HTMLDialogElement>('#qrcode-image-dialog');
+const qrcodeImage = qs<HTMLImageElement>('#qrcode-image');
+
+const settingsBtn = qs<HTMLButtonElement>('#settings-btn');
 
 // State
 let stream: MediaStream | null = null;
 let rafId: number | null = null;
 let detector: any = null; // Will hold BarcodeDetector-compatible class instance
-let lastResultsText = '';
 let currentDeviceId: string | undefined;
+let qrCodeDataUrl: string = '';
+
+// Persist a unique list of detected QR code values (not per-frame)
+let qrHistory: string[] = JSON.parse(localStorage.getItem('qrHistory') || '[]');
+let generatorQrHistory: string[] = JSON.parse(localStorage.getItem('generatorQrHistory') || '[]');
 
 // Responsive layout: desktop shows both panes side by side
 const layoutMql = window.matchMedia('(min-width: 900px)');
@@ -44,7 +60,7 @@ function applyLayout() {
     }
 }
 
-function setMode(mode: 'scan' | 'generate') {
+function setMode(mode: 'scan' | 'generate', updateUrl = true) {
     const scanActive = mode === 'scan';
     btnModeScan.classList.toggle('active', scanActive);
     btnModeScan.setAttribute('aria-pressed', String(scanActive));
@@ -61,6 +77,9 @@ function setMode(mode: 'scan' | 'generate') {
         scannerSection.classList.toggle('hidden', !scanActive);
         generatorSection.classList.toggle('hidden', scanActive);
         if (!scanActive) stopCamera();
+    }
+    if (updateUrl) {
+        history.pushState({mode}, '', `#/${mode}`);
     }
 }
 
@@ -131,8 +150,10 @@ function fitOverlayToVideo() {
 }
 
 async function startCamera() {
+    if (isCameraActive) return;
+
     try {
-        startBtn.disabled = true;
+        toggleCameraBtn.disabled = true;
         statusEl.textContent = 'Starting camera...';
 
         const constraints: MediaStreamConstraints = {
@@ -145,10 +166,11 @@ async function startCamera() {
         await video.play().catch(() => {
         });
 
-        // After permissions, labels become available
         await listVideoInputs();
 
-        stopBtn.disabled = false;
+        isCameraActive = true;
+        toggleCameraBtn.textContent = 'Stop Camera';
+        toggleCameraBtn.disabled = false;
         statusEl.textContent = 'Camera started. Detecting...';
 
         window.addEventListener('resize', fitOverlayToVideo);
@@ -163,8 +185,9 @@ async function startCamera() {
         }
     } catch (err: any) {
         console.error(err);
-        startBtn.disabled = false;
-        stopBtn.disabled = true;
+        isCameraActive = false;
+        toggleCameraBtn.textContent = 'Start Camera';
+        toggleCameraBtn.disabled = false;
         statusEl.textContent = err?.name === 'NotAllowedError'
             ? 'Permission denied. Please allow camera access.'
             : 'Failed to start camera. See console for details.';
@@ -172,6 +195,8 @@ async function startCamera() {
 }
 
 async function stopCamera() {
+    if (!isCameraActive) return;
+
     if (rafId != null) cancelAnimationFrame(rafId);
     rafId = null;
     const ctx = overlay.getContext('2d');
@@ -181,9 +206,19 @@ async function stopCamera() {
     }
     stream = null;
     video.srcObject = null;
-    startBtn.disabled = false;
-    stopBtn.disabled = true;
+
+    isCameraActive = false;
+    toggleCameraBtn.textContent = 'Start Camera';
+    toggleCameraBtn.disabled = false;
     statusEl.textContent = 'Camera stopped.';
+}
+
+async function toggleCamera() {
+    if (isCameraActive) {
+        await stopCamera();
+    } else {
+        await startCamera();
+    }
 }
 
 async function loopDetect() {
@@ -220,12 +255,21 @@ async function loopDetect() {
                 }
             }
 
-            const text = results.map((r: any) => `${r.format || 'code'}: ${r.rawValue || r.raw || r.value || ''}`).join('\n');
-            if (text && text !== lastResultsText) {
-                lastResultsText = text;
-                renderResults(results);
-            } else if (!text) {
-                resultsEl.innerHTML = '';
+            // Accumulate unique QR code values
+            let added = 0;
+            for (const r of results) {
+                const fmt = (r.format || '').toLowerCase();
+                const val: string = r.rawValue || r.raw || r.value || '';
+                if (fmt === 'qr_code' && val) {
+                    if (!qrHistory.includes(val)) {
+                        qrHistory.unshift(val);
+                        added++;
+                    }
+                }
+            }
+            if (added > 0) {
+                localStorage.setItem('qrHistory', JSON.stringify(qrHistory));
+                renderHistory();
             }
             statusEl.textContent = results.length ? `Detected ${results.length} code(s)` : 'Scanning...';
         } catch (e) {
@@ -238,41 +282,87 @@ async function loopDetect() {
     rafId = requestAnimationFrame(tick);
 }
 
-function renderResults(results: any[]) {
-    resultsEl.innerHTML = '';
-    for (const r of results) {
+function renderHistory() {
+    historyEl.innerHTML = '';
+    for (const val of qrHistory) {
         const li = document.createElement('li');
-        const fmt = r.format || 'code';
-        const val = r.rawValue || r.raw || r.value || '';
-        li.innerHTML = `<strong>${fmt.toUpperCase()}</strong>: <code>${escapeHtml(val)}</code>`;
-        li.addEventListener('click', () => copyToClipboard(val));
-        resultsEl.appendChild(li);
+        li.className = 'history-item';
+
+        const text = document.createElement('span');
+        text.className = 'result-text';
+        text.textContent = val;
+        text.addEventListener('click', () => {
+            qrDetailsText.textContent = val;
+            qrDetailsCopyBtn.onclick = () => copyToClipboard(val, 'Copied from dialog!');
+            qrDetailsDialog.showModal();
+        });
+
+        const actions = document.createElement('div');
+        actions.className = 'history-item-actions';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.textContent = 'Copy';
+        copyBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            copyToClipboard(val);
+        });
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.innerHTML = '&#128465;'; // Trash icon
+        deleteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            qrHistory = qrHistory.filter(item => item !== val);
+            localStorage.setItem('qrHistory', JSON.stringify(qrHistory));
+            renderHistory();
+        });
+
+        actions.appendChild(copyBtn);
+        actions.appendChild(deleteBtn);
+        li.appendChild(text);
+        li.appendChild(actions);
+        historyEl.appendChild(li);
     }
 }
 
-function escapeHtml(s: string) {
-    return s.replace(/[&<>"]|'/g, (c) => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        '\'': '&#39;'
-    } as any)[c]);
-}
-
-async function copyToClipboard(text: string) {
+async function copyToClipboard(text: string, message = 'Copied to clipboard!') {
     try {
         await navigator.clipboard.writeText(text);
-        statusEl.textContent = 'Copied to clipboard!';
+        statusEl.textContent = message;
     } catch {
     }
 }
 
-startBtn.addEventListener('click', async () => {
-    await listVideoInputs();
-    await startCamera();
+toggleCameraBtn.addEventListener('click', toggleCamera);
+
+const settingsDialog = qs<HTMLDialogElement>('#settings-dialog');
+
+settingsBtn.addEventListener('click', () => {
+    settingsDialog.showModal();
 });
-stopBtn.addEventListener('click', stopCamera);
+
+settingsDialog.addEventListener('click', (e) => {
+    if (e.target === settingsDialog) {
+        settingsDialog.close();
+    }
+});
+
+qrDetailsDialog.addEventListener('click', (e) => {
+    if (e.target === qrDetailsDialog) {
+        qrDetailsDialog.close();
+    }
+});
+
+generatorQrDetailsDialog.addEventListener('click', (e) => {
+    if (e.target === generatorQrDetailsDialog) {
+        generatorQrDetailsDialog.close();
+    }
+});
+
+qrcodeImageDialog.addEventListener('click', (e) => {
+    if (e.target === qrcodeImageDialog) {
+        qrcodeImageDialog.close();
+    }
+});
 
 // QR generation using 'qrcode' package (lazy loaded)
 makeQrBtn.addEventListener('click', async () => {
@@ -281,6 +371,13 @@ makeQrBtn.addEventListener('click', async () => {
         qrcodeContainer.innerHTML = '<em>Enter some text to generate a QR code.</em>';
         return;
     }
+
+    if (!generatorQrHistory.includes(text)) {
+        generatorQrHistory.unshift(text);
+        localStorage.setItem('generatorQrHistory', JSON.stringify(generatorQrHistory));
+        renderGeneratorHistory();
+    }
+
     qrcodeContainer.innerHTML = '';
     const canvas = document.createElement('canvas');
     qrcodeContainer.appendChild(canvas);
@@ -289,27 +386,97 @@ makeQrBtn.addEventListener('click', async () => {
         await QRCode.toCanvas(canvas, text, {
             width: 220,
             errorCorrectionLevel: 'H',
-            color: { dark: '#000000', light: '#ffffff' },
+            color: {dark: '#000000', light: '#ffffff'},
             margin: 2,
         });
+        qrCodeDataUrl = canvas.toDataURL();
+        qrcodeContainer.onclick = () => {
+            qrcodeImage.src = qrCodeDataUrl;
+            qrcodeImageDialog.showModal();
+        };
     } catch (e) {
         console.error('Failed to generate QR code', e);
         qrcodeContainer.innerHTML = '<em>Failed to generate QR code. See console.</em>';
     }
 });
 
+
+
 clearQrBtn.addEventListener('click', () => {
     qrcodeContainer.innerHTML = '';
     qrText.value = '';
+    updateCharCounter();
 });
 
+function renderGeneratorHistory() {
+    generatorHistoryEl.innerHTML = '';
+    for (const val of generatorQrHistory) {
+        const li = document.createElement('li');
+        li.className = 'history-item';
+
+        const text = document.createElement('span');
+        text.className = 'result-text';
+        text.textContent = val;
+        text.addEventListener('click', () => {
+            generatorQrDetailsText.textContent = val;
+            generatorQrDetailsCopyBtn.onclick = () => copyToClipboard(val, 'Copied from dialog!');
+            generatorQrDetailsDialog.showModal();
+        });
+
+        const actions = document.createElement('div');
+        actions.className = 'history-item-actions';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.textContent = 'Copy';
+        copyBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            copyToClipboard(val);
+        });
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.innerHTML = '&#128465;'; // Trash icon
+        deleteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            generatorQrHistory = generatorQrHistory.filter(item => item !== val);
+            localStorage.setItem('generatorQrHistory', JSON.stringify(generatorQrHistory));
+            renderGeneratorHistory();
+        });
+
+        actions.appendChild(copyBtn);
+        actions.appendChild(deleteBtn);
+        li.appendChild(text);
+        li.appendChild(actions);
+        generatorHistoryEl.appendChild(li);
+    }
+}
+
+function updateCharCounter() {
+    const maxLength = qrText.maxLength;
+    const currentLength = qrText.value.length;
+    charCounter.textContent = `${currentLength} / ${maxLength}`;
+}
+
+qrText.addEventListener('input', updateCharCounter);
+
+renderHistory();
+renderGeneratorHistory();
+updateCharCounter();
+
 // Initialize
-setMode('scan');
+const initialMode = window.location.hash === '#/generate' ? 'generate' : 'scan';
+setMode(initialMode, false);
 applyLayout();
 layoutMql.addEventListener('change', applyLayout);
-listVideoInputs();
+startCamera();
+
+window.addEventListener('popstate', (event) => {
+    const newMode = event.state?.mode ?? (window.location.hash === '#/generate' ? 'generate' : 'scan');
+    setMode(newMode, false);
+});
 
 // Helpful: close camera if page becomes hidden
 document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopCamera();
+    if (document.hidden) {
+        stopCamera();
+    }
 });

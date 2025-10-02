@@ -4,82 +4,109 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>QuickShare Clip</title>
-  <style>
-    * { box-sizing: border-box; }
-    :root {
-      --bg: #0f172a;
-      --panel: #111827;
-      --text: #e5e7eb;
-      --muted: #9ca3af;
-      --accent: #22d3ee;
-      --danger: #ef4444;
-    }
-    html, body { height: 100%; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-    }
-    header, footer {
-      padding: 16px 20px;
-      background: var(--panel);
-      border-bottom: 1px solid #1f2937;
-    }
-    footer { border-top: 1px solid #1f2937; border-bottom: none; }
-    main { padding: 16px; flex: 1; display: grid; place-items: start center; }
-
-    .mode-switcher { display: flex; gap: 8px; margin-top: 8px; }
-    .mode-switcher button {
-      background: #1f2937;
-      color: var(--text);
-      border: 1px solid #374151;
-      padding: 8px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-    .mode-switcher button.active { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in sRGB, var(--accent) 30%, transparent); }
-
-    .mode-section { width: min(900px, 100%); display: grid; gap: 12px; }
-    .hidden { display: none; }
-
-    .video-wrapper { position: relative; width: 100%; max-height: 70vh; background: #0b1220; border: 1px solid #1f2937; border-radius: 12px; overflow: hidden; }
-    video, canvas#overlay { width: 100%; height: auto; display: block; }
-    canvas#overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
-
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .controls button, .controls select {
-      background: #111827;
-      color: var(--text);
-      border: 1px solid #374151;
-      padding: 8px 12px;
-      border-radius: 8px;
-    }
-    .controls button:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    .results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-    .results li { background: #0b1220; border: 1px solid #1f2937; padding: 8px; border-radius: 8px; }
-    #scan-status { color: var(--muted); }
-
-    label { font-weight: 600; }
-    textarea#qr-text { width: 100%; resize: vertical; background: #0b1220; color: var(--text); border: 1px solid #1f2937; border-radius: 8px; padding: 8px; }
-    .qrcode { display: grid; place-items: center; min-height: 220px; border: 1px dashed #374151; border-radius: 12px; padding: 12px; background: white; }
-
-    /* Desktop layout: show both panes side by side and hide the mode switcher */
-    @media (min-width: 900px) {
-      .mode-switcher { display: none; }
-      main {
-        grid-template-columns: 1fr 1fr;
-        align-items: start;
-        gap: 16px;
-        place-items: unset;
-      }
-      .mode-section { width: 100%; }
-    }
-  </style>
-</head>
+      <style>
+          * { box-sizing: border-box; }
+          :root {
+              --bg: #0f172a;
+              --panel: #111827;
+              --text: #e5e7eb;
+              --muted: #9ca3af;
+              --accent: #22d3ee;
+              --danger: #ef4444;
+          }
+          html, body { height: 100%; }
+          body {
+              margin: 0;
+              font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+              background: var(--bg);
+              color: var(--text);
+              display: flex;
+              flex-direction: column;
+              overflow-x: hidden;
+          }
+          header, footer {
+              padding: 16px 20px;
+              background: var(--panel);
+              border-bottom: 1px solid #1f2937;
+          }
+          footer { border-top: 1px solid #1f2937; border-bottom: none; }
+          main { padding: 16px; flex: 1; display: grid; justify-items: center; max-width: 100%; }
+  
+          .mode-switcher { display: flex; gap: 8px; margin-top: 8px; }
+          .mode-switcher button {
+              background: #1f2937;
+              color: var(--text);
+              border: 1px solid #374151;
+              padding: 8px 12px;
+              border-radius: 8px;
+              cursor: pointer;
+          }
+          .mode-switcher button.active { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in sRGB, var(--accent) 30%, transparent); }
+  
+          .mode-section { display: grid; gap: 12px; width: 100%; overflow: hidden; }          .hidden { display: none; }
+  
+          .video-wrapper { position: relative; width: 100%; height: 480px; max-height: 70vh; background: #0b1220; border: 1px solid #1f2937; border-radius: 12px; overflow: hidden; }
+          video, canvas#overlay { width: 100%; height: auto; display: block; }
+          canvas#overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
+  
+          .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+          .controls button, .controls select {
+              background: #111827;
+              color: var(--text);
+              border: 1px solid #374151;
+              padding: 8px 12px;
+              border-radius: 8px;
+          }
+          .controls button:disabled { opacity: 0.5; cursor: not-allowed; }
+  
+          .results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+          .results li { background: #0b1220; border: 1px solid #1f2937; padding: 8px; border-radius: 8px; display: flex; align-items: center; gap: 8px; overflow: hidden; }
+          .result-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+          .history-item-actions { display: flex; gap: 4px; }
+          #scan-status { color: var(--muted); }
+  
+          label { font-weight: 600; }
+          textarea#qr-text { width: 100%; resize: vertical; background: #0b1220; color: var(--text); border: 1px solid #1f2937; border-radius: 8px; padding: 8px; }
+          .qrcode { display: grid; place-items: center; min-height: 220px; border: 1px dashed #374151; border-radius: 12px; padding: 12px; background: white; }
+  
+          .settings-btn {
+              position: absolute;
+              top: 8px;
+              right: 8px;
+              background: rgba(0,0,0,0.5);
+              color: white;
+              border: none;
+              border-radius: 50%;
+              width: 40px;
+              height: 40px;
+              font-size: 24px;
+              cursor: pointer;
+              display: grid;
+              place-items: center;
+          }
+  
+                  dialog {
+                      background: var(--panel);
+                      color: var(--text);
+                      border: 1px solid #1f2937;
+                      border-radius: 12px;
+                      padding: 24px;
+                  }
+          
+                  dialog::backdrop {
+                      background: rgba(0,0,0,0.7);
+                  }  
+          /* Desktop layout: show both panes side by side and hide the mode switcher */
+          @media (min-width: 900px) {
+              .mode-switcher { display: none; }
+              main {
+                  grid-template-columns: 1fr 1fr;
+                  align-items: start;
+                  gap: 16px;
+                  place-items: start;
+              }
+          }
+      </style></head>
 <body>
   <header>
     <h1>QuickShare Clip</h1>
@@ -91,27 +118,57 @@
 
   <main>
     <section id="scanner-section" class="mode-section">
-      <div class="video-wrapper">
-        <video id="video" autoplay playsinline></video>
-        <canvas id="overlay" aria-hidden="true"></canvas>
-      </div>
+        <div class="video-wrapper">
+            <video id="video" autoplay playsinline></video>
+            <canvas id="overlay" aria-hidden="true"></canvas>
+            <button id="settings-btn" class="settings-btn">⚙️</button>
+        </div>
+        <dialog id="settings-dialog">
+            <div class="settings-content">
+                <label for="camera-select">Select camera</label>
+                <select id="camera-select" title="Select camera"></select>
+            </div>
+        </dialog>
       <div class="controls">
-        <button id="start-scan">Start Camera</button>
-        <button id="stop-scan" disabled>Stop Camera</button>
-        <select id="camera-select" title="Select camera"></select>
+        <button id="toggle-camera">Stop Camera</button>
       </div>
       <div id="scan-status" role="status" aria-live="polite"></div>
-      <ul id="results" class="results" aria-label="Detected codes"></ul>
+      <h2>History</h2>
+      <ul id="history" class="results"></ul>
+      <dialog id="qr-details-dialog">
+        <div class="qr-details-content">
+            <p id="qr-details-text"></p>
+            <button id="qr-details-copy">Copy</button>
+        </div>
+      </dialog>
+
     </section>
 
     <section id="generator-section" class="mode-section hidden">
       <label for="qr-text">Text to encode</label>
-      <textarea id="qr-text" rows="6" placeholder="Paste or type text here..."></textarea>
+      <div style="position: relative;">
+        <textarea id="qr-text" rows="6" placeholder="Paste or type text here..." maxlength="2000"></textarea>
+        <span id="char-counter" style="position: absolute; bottom: 8px; right: 8px; font-size: 12px; color: var(--muted);"></span>
+      </div>
       <div class="controls">
         <button id="make-qr">Generate QR</button>
         <button id="clear-qr">Clear</button>
       </div>
       <div id="qrcode" class="qrcode" aria-live="polite"></div>
+      <dialog id="qrcode-image-dialog">
+        <div class="qrcode-image-content">
+            <img id="qrcode-image" src="" alt="Generated QR Code">
+        </div>
+      </dialog>
+      <h2>History</h2>
+      <ul id="generator-history" class="results"></ul>
+      <dialog id="generator-qr-details-dialog">
+        <div class="qr-details-content">
+            <p id="generator-qr-details-text"></p>
+            <button id="generator-qr-details-copy">Copy</button>
+        </div>
+      </dialog>
+
     </section>
   </main>
 
