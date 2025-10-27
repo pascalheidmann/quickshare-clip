@@ -1,3 +1,4 @@
+import './sw-register';
 // QR generation uses the 'qrcode' npm package (dynamically imported when needed)
 const qs = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 

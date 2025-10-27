@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "rsbuild dev",
-    "build": "rsbuild build",
+    "build": "rsbuild build && npm run build:sw",
+    "build:sw": "npx workbox-cli generateSW workbox-config.cjs",
     "preview": "rsbuild preview"
   },
   "dependencies": {
@@ -15,6 +16,7 @@
   "devDependencies": {
     "@types/qrcode": "^1.5.5",
     "@rsbuild/core": "^1.1.7",
-    "typescript": "^5.6.3"
+    "typescript": "^5.6.3",
+    "workbox-cli": "^7.1.0"
   }
 }

@@ -20,4 +20,19 @@ export default defineConfig({
         },
         cleanDistPath: true,
     },
+    tools: {
+        rspack: {
+            plugins: [
+                {
+                    name: 'copy-public-folder',
+                    apply(compiler: { hooks: { afterEmit: { tap: (arg0: string, arg1: () => void) => void; }; }; }) {
+                        compiler.hooks.afterEmit.tap('copy-public-folder', () => {
+                            const fs = require('fs-extra');
+                            fs.copySync('public', 'dist', {overwrite: true});
+                        });
+                    }
+                }
+            ]
+        }
+    }
 });
