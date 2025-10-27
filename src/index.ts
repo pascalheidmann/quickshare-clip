@@ -400,8 +400,6 @@ makeQrBtn.addEventListener('click', async () => {
     }
 });
 
-
-
 clearQrBtn.addEventListener('click', () => {
     qrcodeContainer.innerHTML = '';
     qrText.value = '';
