@@ -216,6 +216,18 @@
             background: rgba(0, 0, 0, 0.7);
         }
 
+        .qr-details-content {
+            display: grid;
+            gap: 16px;
+            justify-items: center;
+        }
+
+        .qr-details-content canvas {
+            background: white;
+            padding: 12px;
+            border-radius: 12px;
+        }
+
         /* Desktop layout: show both panes side by side and hide the mode switcher */
         @media (min-width: 900px) {
             .mode-switcher {
@@ -261,6 +273,7 @@
         <ul id="history" class="results"></ul>
         <dialog id="qr-details-dialog">
             <div class="qr-details-content">
+                <canvas id="qr-details-canvas"></canvas>
                 <p id="qr-details-text"></p>
                 <button id="qr-details-copy">Copy</button>
             </div>
@@ -288,7 +301,8 @@
         <h2>History</h2>
         <ul id="generator-history" class="results"></ul>
         <dialog id="generator-qr-details-dialog">
-            <div class="qr-details-content">
+            <div id="generator-qr-details-content">
+                <canvas id="generator-qr-details-canvas"></canvas>
                 <p id="generator-qr-details-text"></p>
                 <button id="generator-qr-details-copy">Copy</button>
             </div>

@@ -18,6 +18,7 @@ const historyEl = qs<HTMLUListElement>('#history');
 const qrDetailsDialog = qs<HTMLDialogElement>('#qr-details-dialog');
 const qrDetailsText = qs<HTMLParagraphElement>('#qr-details-text');
 const qrDetailsCopyBtn = qs<HTMLButtonElement>('#qr-details-copy');
+const qrDetailsCanvas = qs<HTMLCanvasElement>('#qr-details-canvas');
 
 const qrText = qs<HTMLTextAreaElement>('#qr-text');
 const makeQrBtn = qs<HTMLButtonElement>('#make-qr');
@@ -28,6 +29,7 @@ const generatorHistoryEl = qs<HTMLUListElement>('#generator-history');
 const generatorQrDetailsDialog = qs<HTMLDialogElement>('#generator-qr-details-dialog');
 const generatorQrDetailsText = qs<HTMLParagraphElement>('#generator-qr-details-text');
 const generatorQrDetailsCopyBtn = qs<HTMLButtonElement>('#generator-qr-details-copy');
+const generatorQrDetailsCanvas = qs<HTMLCanvasElement>('#generator-qr-details-canvas');
 const qrcodeImageDialog = qs<HTMLDialogElement>('#qrcode-image-dialog');
 const qrcodeImage = qs<HTMLImageElement>('#qrcode-image');
 
@@ -292,9 +294,10 @@ function renderHistory() {
         const text = document.createElement('span');
         text.className = 'result-text';
         text.textContent = val;
-        text.addEventListener('click', () => {
+        text.addEventListener('click', async () => {
             qrDetailsText.textContent = val;
             qrDetailsCopyBtn.onclick = () => copyToClipboard(val, 'Copied from dialog!');
+            await generateQrCode(qrDetailsCanvas, val);
             qrDetailsDialog.showModal();
         });
 
@@ -365,6 +368,22 @@ qrcodeImageDialog.addEventListener('click', (e) => {
     }
 });
 
+async function generateQrCode(canvas: HTMLCanvasElement, text: string) {
+    try {
+        const QRCode = (await import('qrcode')).default;
+        await QRCode.toCanvas(canvas, text, {
+            width: 220,
+            errorCorrectionLevel: 'H',
+            color: {dark: '#000000', light: '#ffffff'},
+            margin: 2,
+        });
+        return canvas.toDataURL();
+    } catch (e) {
+        console.error('Failed to generate QR code', e);
+        return '';
+    }
+}
+
 // QR generation using 'qrcode' package (lazy loaded)
 makeQrBtn.addEventListener('click', async () => {
     const text = (qrText.value || '').trim();
@@ -382,21 +401,13 @@ makeQrBtn.addEventListener('click', async () => {
     qrcodeContainer.innerHTML = '';
     const canvas = document.createElement('canvas');
     qrcodeContainer.appendChild(canvas);
-    try {
-        const QRCode = (await import('qrcode')).default;
-        await QRCode.toCanvas(canvas, text, {
-            width: 220,
-            errorCorrectionLevel: 'H',
-            color: {dark: '#000000', light: '#ffffff'},
-            margin: 2,
-        });
-        qrCodeDataUrl = canvas.toDataURL();
+    qrCodeDataUrl = await generateQrCode(canvas, text);
+    if (qrCodeDataUrl) {
         qrcodeContainer.onclick = () => {
             qrcodeImage.src = qrCodeDataUrl;
             qrcodeImageDialog.showModal();
         };
-    } catch (e) {
-        console.error('Failed to generate QR code', e);
+    } else {
         qrcodeContainer.innerHTML = '<em>Failed to generate QR code. See console.</em>';
     }
 });
@@ -416,9 +427,10 @@ function renderGeneratorHistory() {
         const text = document.createElement('span');
         text.className = 'result-text';
         text.textContent = val;
-        text.addEventListener('click', () => {
+        text.addEventListener('click', async () => {
             generatorQrDetailsText.textContent = val;
             generatorQrDetailsCopyBtn.onclick = () => copyToClipboard(val, 'Copied from dialog!');
+            await generateQrCode(generatorQrDetailsCanvas, val);
             generatorQrDetailsDialog.showModal();
         });
 
